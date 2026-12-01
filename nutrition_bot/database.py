@@ -239,6 +239,17 @@ async def delete_last_meal(user_id: int) -> bool:
         return True
 
 
+async def delete_meal_by_id(user_id: int, meal_id: int) -> bool:
+    """Удаляет конкретную запись приема пищи пользователя."""
+    async with aiosqlite.connect(DB_PATH, timeout=DB_TIMEOUT) as db:
+        cursor = await db.execute(
+            "DELETE FROM meals WHERE id = ? AND user_id = ?",
+            (meal_id, user_id)
+        )
+        await db.commit()
+        return cursor.rowcount > 0
+
+
 async def clear_today_meals(user_id: int) -> int:
     async with aiosqlite.connect(DB_PATH, timeout=DB_TIMEOUT) as db:
         cursor = await db.execute("""

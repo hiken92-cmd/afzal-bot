@@ -2,240 +2,364 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Афзал AI Помощник</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("color-scheme");
+        if (saved === "light" || saved === "dark") {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <title>Afzal AI</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/style.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <div class="app-container">
-    <!-- Шапка приложения -->
+  <div class="app-shell">
+    <!-- Минималистичная шапка -->
     <header class="app-header">
       <div class="user-profile">
-        <div class="avatar" id="userAvatar">A</div>
+        <div class="avatar" id="userAvatar" aria-hidden="true">A</div>
         <div class="user-meta">
-          <h2 id="userName">Привет, Гость!</h2>
-          <span class="badge-status">⚡️ AI Помощник активен</span>
+          <h1 id="userName">Afzal AI</h1>
+          <span class="subtitle" id="userStatus">Персональный ассистент</span>
         </div>
       </div>
+      <button type="button" class="icon-button theme-toggle" id="themeToggle" aria-label="Переключить тему">
+        <svg class="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+        </svg>
+        <svg class="icon-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+        </svg>
+      </button>
     </header>
 
-    <!-- Навигационные вкладки -->
-    <nav class="nav-tabs">
-      <button class="tab-btn active" data-tab="nutrition">
-        <span class="icon">🥗</span>
-        <span class="label">Нутрициолог</span>
-      </button>
-      <button class="tab-btn" data-tab="translator">
-        <span class="icon">🌐</span>
-        <span class="label">Переводчик</span>
-      </button>
-      <button class="tab-btn" data-tab="currency">
-        <span class="icon">💵</span>
-        <span class="label">Валютчик</span>
-      </button>
-    </nav>
+    <!-- Тост уведомлений -->
+    <div class="toast hidden" id="toastBanner" role="status" aria-live="polite"></div>
 
-    <!-- ВКЛАДКА 1: НУТРИЦИОЛОГ -->
-    <main class="tab-content active" id="tab-nutrition">
-      <!-- Переключатель режима точности -->
-      <section class="card precision-card">
-        <div class="precision-header">
-          <span class="precision-title">🎯 Точность анализа:</span>
-          <div class="precision-toggle-group">
-            <button type="button" class="precision-toggle-btn active" id="precExpert" data-prec="expert">
-              <span class="prec-icon">🎯</span>
-              <span class="prec-text">Эксперт</span>
-              <span class="prec-badge">3.5 Flash</span>
-            </button>
-            <button type="button" class="precision-toggle-btn" id="precFast" data-prec="fast">
-              <span class="prec-icon">⚡️</span>
-              <span class="prec-text">Быстрый</span>
-              <span class="prec-badge">0.8с</span>
-            </button>
+    <!-- РАЗДЕЛ 1: НУТРИЦИОЛОГ -->
+    <main class="view-section active" id="view-nutrition">
+      <!-- Дневной баланс КБЖУ -->
+      <section class="card diary-summary-card">
+        <div class="summary-top">
+          <div class="calorie-ring-wrap">
+            <svg class="calorie-ring" viewBox="0 0 84 84" aria-hidden="true">
+              <circle class="ring-track" cx="42" cy="42" r="35"></circle>
+              <circle class="ring-progress" id="calRingProgress" cx="42" cy="42" r="35" stroke-dasharray="219.91" stroke-dashoffset="219.91"></circle>
+            </svg>
+            <div class="ring-center">
+              <span class="ring-val" id="diaryCalVal">0</span>
+              <span class="ring-unit">ккал</span>
+            </div>
           </div>
-        </div>
-      </section>
-
-      <!-- Загрузка фото -->
-      <section class="card upload-card">
-        <div class="upload-zone" id="dropZone">
-          <input type="file" id="foodPhotoInput" accept="image/*" capture="environment">
-          <div class="upload-idle" id="uploadIdle">
-            <div class="camera-icon">📸</div>
-            <h3>Сфотографируйте блюдо</h3>
-            <p>или выберите фото из галереи</p>
-            <button type="button" class="btn btn-primary" onclick="document.getElementById('foodPhotoInput').click()">
-              Выбрать фото
-            </button>
-          </div>
-          <div class="upload-preview hidden" id="uploadPreview">
-            <img id="previewImage" alt="Превью блюда">
-            <div class="preview-overlay" id="loadingSpinner">
-              <div class="spinner"></div>
-              <span>Нейросеть считает КБЖУ...</span>
+          <div class="summary-details">
+            <div class="summary-title-row">
+              <h2>Сегодня</h2>
+              <span class="goal-pill" id="diaryCalGoal">Цель: 2 000</span>
+            </div>
+            <div class="macro-bars">
+              <div class="macro-bar-item">
+                <div class="bar-label"><span>Белки</span><span id="diaryProtLabel">0 / 100 г</span></div>
+                <div class="bar-track"><div class="bar-fill prot" id="diaryProtBar"></div></div>
+              </div>
+              <div class="macro-bar-item">
+                <div class="bar-label"><span>Жиры</span><span id="diaryFatLabel">0 / 70 г</span></div>
+                <div class="bar-track"><div class="bar-fill fat" id="diaryFatBar"></div></div>
+              </div>
+              <div class="macro-bar-item">
+                <div class="bar-label"><span>Углеводы</span><span id="diaryCarbLabel">0 / 250 г</span></div>
+                <div class="bar-track"><div class="bar-fill carb" id="diaryCarbBar"></div></div>
+              </div>
             </div>
           </div>
         </div>
+        <p class="guest-hint hidden" id="diaryGuestHint">Для сохранения блюд в ваш дневник откройте интерфейс через бота в Telegram.</p>
       </section>
 
-      <!-- Текстовый ввод блюда -->
-      <section class="card text-input-card">
-        <div class="input-row">
-          <input type="text" id="foodTextInput" placeholder="Или опишите текстом (напр: плов 300г)...">
-          <button class="btn btn-secondary" id="btnAnalyzeText">Рассчитать</button>
+      <!-- Переключатель режима точности -->
+      <section class="segmented-card">
+        <span class="segmented-label">Точность</span>
+        <div class="segmented-control" role="group" aria-label="Режим точности анализа">
+          <button type="button" class="seg-btn active" id="precExpert" data-prec="expert" aria-pressed="true">
+            Эксперт <span class="seg-tag">3.5 Flash</span>
+          </button>
+          <button type="button" class="seg-btn" id="precFast" data-prec="fast" aria-pressed="false">
+            Быстрый <span class="seg-tag">0.8с</span>
+          </button>
         </div>
       </section>
 
-      <!-- Результат расчета блюда -->
+      <!-- Ввод блюда: Фото + Текст -->
+      <section class="card capture-card">
+        <input type="file" id="foodPhotoInput" accept="image/*" capture="environment">
+        <div class="upload-idle" id="uploadIdle">
+          <button type="button" class="upload-trigger" id="btnTriggerPhoto">
+            <span class="upload-icon-circle" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path>
+                <circle cx="12" cy="13" r="3"></circle>
+              </svg>
+            </span>
+            <span class="upload-copy">
+              <strong>Сфотографировать блюдо</strong>
+              <small>Камера или фото из галереи</small>
+            </span>
+          </button>
+        </div>
+
+        <div class="upload-preview hidden" id="uploadPreview">
+          <img id="previewImage" alt="Предпросмотр блюда">
+          <button type="button" class="pill-action reset-photo-btn" id="btnResetPhoto" aria-label="Выбрать другое фото">Новое фото</button>
+          <div class="preview-overlay hidden" id="loadingSpinner">
+            <div class="spinner" aria-hidden="true"></div>
+            <span>Анализ состава и порции…</span>
+          </div>
+        </div>
+
+        <div class="note-row hidden" id="photoNoteRow">
+          <input type="text" id="foodNoteInput" placeholder="Уточнение к фото (напр: съел половину, на масле)...">
+          <button type="button" class="btn btn-ghost" id="btnReanalyzePhoto">Уточнить</button>
+        </div>
+
+        <div class="divider-or"><span>или опишите текстом</span></div>
+
+        <div class="input-row">
+          <input type="text" id="foodTextInput" placeholder="Плов 300г и салат без масла...">
+          <button type="button" class="btn btn-primary" id="btnAnalyzeText">Считать</button>
+        </div>
+      </section>
+
+      <!-- Результат анализа -->
       <section class="card result-card hidden" id="nutritionResult">
         <div class="result-header">
-          <h3 id="resDishName">Название блюда</h3>
-          <span class="badge-accuracy" id="resConfidence">🎯 95% точность</span>
+          <div>
+            <h3 id="resDishName">Блюдо</h3>
+            <p class="portion-meta" id="resPortionMeta">Вес: ~0 г</p>
+          </div>
+          <span class="badge-pill" id="resConfidence">3.5 Flash • 95%</span>
         </div>
-        <p class="portion-meta" id="resPortionMeta">Вес: ~350 г • Запекание</p>
 
-        <!-- Макросы КБЖУ -->
         <div class="macros-grid">
-          <div class="macro-box calories">
+          <div class="macro-tile">
             <span class="val" id="resCalories">0</span>
-            <span class="lbl">🔥 Ккал</span>
+            <span class="lbl">Ккал</span>
           </div>
-          <div class="macro-box proteins">
+          <div class="macro-tile">
             <span class="val" id="resProteins">0г</span>
-            <span class="lbl">🥩 Белки</span>
+            <span class="lbl">Белки</span>
           </div>
-          <div class="macro-box fats">
+          <div class="macro-tile">
             <span class="val" id="resFats">0г</span>
-            <span class="lbl">🥑 Жиры</span>
+            <span class="lbl">Жиры</span>
           </div>
-          <div class="macro-box carbs">
+          <div class="macro-tile">
             <span class="val" id="resCarbs">0г</span>
-            <span class="lbl">🍞 Углеводы</span>
+            <span class="lbl">Углеводы</span>
           </div>
         </div>
 
-        <!-- Предупреждение о масле -->
-        <div class="alert-box hidden" id="resHiddenAlert"></div>
+        <!-- Быстрая коррекция порции -->
+        <div class="adjust-bar" id="adjustBar">
+          <button type="button" class="chip-btn" data-adj="minus">−25%</button>
+          <button type="button" class="chip-btn" data-adj="plus">+25%</button>
+          <button type="button" class="chip-btn" data-adj="no_oil">Без масла</button>
+          <button type="button" class="chip-btn" data-adj="bread">+Хлеб</button>
+        </div>
 
-        <!-- Состав -->
-        <div class="ingredients-list" id="resIngredientsBlock">
-          <h4>Ингредиенты:</h4>
+        <div class="info-callout hidden" id="resAuditBox">
+          <strong>Визуальный аудит:</strong> <span id="resAuditText"></span>
+        </div>
+
+        <div class="alert-callout hidden" id="resHiddenAlert"></div>
+
+        <div class="ingredients-block hidden" id="resIngredientsBlock">
+          <h4>Состав</h4>
           <ul id="resIngredientsList"></ul>
         </div>
 
-        <!-- Совет -->
-        <div class="advice-box" id="resAdviceBox">
-          <span class="icon">💡</span>
+        <div class="advice-callout" id="resAdviceBox">
           <p id="resAdviceText"></p>
         </div>
+
+        <button type="button" class="btn btn-primary btn-full" id="btnSaveMeal">Записать в дневник</button>
+      </section>
+
+      <!-- История за сегодня -->
+      <section class="card diary-list-card hidden" id="diaryListCard">
+        <div class="section-header">
+          <h3>Приемы пищи сегодня</h3>
+          <span class="count-badge" id="diaryCountBadge">0</span>
+        </div>
+        <ul class="meal-history-list" id="mealHistoryList"></ul>
       </section>
     </main>
 
-    <!-- ВКЛАДКА 2: ПЕРЕВОДЧИК -->
-    <main class="tab-content" id="tab-translator">
+    <!-- РАЗДЕЛ 2: ПЕРЕВОДЧИК -->
+    <main class="view-section" id="view-translator" hidden>
       <section class="card translator-card">
-        <div class="lang-selector-bar">
-          <span class="lang-label">Перевести на:</span>
-          <select id="targetLangSelect" class="select-control">
-            <option value="ru" selected>🇷🇺 Русский</option>
-            <option value="en">🇺🇸 English</option>
-            <option value="uz">🇺🇿 O'zbekcha</option>
-            <option value="es">🇪🇸 Español</option>
-            <option value="de">🇩🇪 Deutsch</option>
-            <option value="fr">🇫🇷 Français</option>
-            <option value="tr">🇹🇷 Türkçe</option>
-            <option value="zh">🇨🇳 中文</option>
-            <option value="ar">🇸🇦 العربية</option>
-          </select>
+        <div class="subtabs" role="tablist" aria-label="Режим переводчика">
+          <button type="button" role="tab" id="trTabText" aria-selected="true" class="subtab-btn">Текст</button>
+          <button type="button" role="tab" id="trTabPhoto" aria-selected="false" class="subtab-btn">Фото (OCR)</button>
         </div>
 
-        <div class="style-selector-bar">
-          <span class="lang-label">Стиль:</span>
-          <div class="style-chips">
-            <button class="chip active" data-style="general">Обычный</button>
-            <button class="chip" data-style="business">Деловой</button>
-            <button class="chip" data-style="casual">Разговорный</button>
+        <div class="controls-pair">
+          <label class="field-group">
+            <span>Язык перевода</span>
+            <select id="targetLangSelect" class="select-control">
+              <option value="ru" selected>🇷🇺 Русский</option>
+              <option value="en">🇺🇸 English</option>
+              <option value="uz">🇺🇿 O'zbekcha</option>
+              <option value="es">🇪🇸 Español</option>
+              <option value="de">🇩🇪 Deutsch</option>
+              <option value="fr">🇫🇷 Français</option>
+              <option value="tr">🇹🇷 Türkçe</option>
+              <option value="zh">🇨🇳 中文</option>
+              <option value="ar">🇸🇦 العربية</option>
+              <option value="ja">🇯🇵 日本語</option>
+              <option value="ko">🇰🇷 한국어</option>
+              <option value="it">🇮🇹 Italiano</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="style-row">
+          <span class="field-label">Стиль</span>
+          <div class="style-chips" role="group" aria-label="Стиль перевода">
+            <button type="button" class="chip-btn active" data-style="general" aria-pressed="true">Обычный</button>
+            <button type="button" class="chip-btn" data-style="business" aria-pressed="false">Деловой</button>
+            <button type="button" class="chip-btn" data-style="casual" aria-pressed="false">Разговорный</button>
+            <button type="button" class="chip-btn" data-style="literary" aria-pressed="false">Художественный</button>
           </div>
         </div>
 
-        <div class="textarea-wrapper">
-          <textarea id="translateInput" placeholder="Введите или вставьте любой текст..."></textarea>
-          <button class="btn btn-primary" id="btnTranslate">Перевести (0.3с)</button>
+        <!-- Подвкладка: Текст -->
+        <div role="tabpanel" id="trPanelText" aria-labelledby="trTabText">
+          <div class="textarea-box">
+            <textarea id="translateInput" placeholder="Введите или вставьте текст для перевода…"></textarea>
+            <div class="textarea-footer">
+              <span class="char-counter" id="trCharCount">0 симв.</span>
+              <button type="button" class="text-link-btn" id="btnClearTranslate">Очистить</button>
+            </div>
+          </div>
+          <button type="button" class="btn btn-primary btn-full" id="btnTranslate">Перевести</button>
+        </div>
+
+        <!-- Подвкладка: Фото OCR -->
+        <div role="tabpanel" id="trPanelPhoto" aria-labelledby="trTabPhoto" hidden>
+          <input type="file" id="ocrPhotoInput" accept="image/*" capture="environment">
+          <button type="button" class="upload-trigger ocr-trigger" id="btnTriggerOcr">
+            <span class="upload-icon-circle" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"></path>
+                <line x1="7" y1="12" x2="17" y2="12"></line>
+              </svg>
+            </span>
+            <span class="upload-copy">
+              <strong id="ocrTriggerTitle">Загрузить фото с текстом</strong>
+              <small>Вывески, меню, документы, этикетки</small>
+            </span>
+          </button>
         </div>
 
         <div class="translate-output-box hidden" id="translateOutputBox">
           <div class="output-header">
-            <span>Результат:</span>
-            <button class="copy-btn" id="btnCopyTranslation">📋 Копировать</button>
+            <span id="translateOutputMeta">Перевод</span>
+            <button type="button" class="text-link-btn" id="btnCopyTranslation">Копировать</button>
           </div>
           <div class="output-text" id="translateOutputText"></div>
+          <div class="ocr-original hidden" id="ocrOriginalBox">
+            <small>Распознанный текст:</small>
+            <p id="ocrOriginalText"></p>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- ВКЛАДКА 3: ВАЛЮТЧИК -->
-    <main class="tab-content" id="tab-currency">
+    <!-- РАЗДЕЛ 3: ВАЛЮТЧИК -->
+    <main class="view-section" id="view-currency" hidden>
       <!-- Официальный курс ЦБ РУз -->
       <section class="card cbu-card">
-        <div class="cbu-header">
-          <span>🏛 ЦЕНТРАЛЬНЫЙ БАНК РУз</span>
+        <div class="section-header">
+          <span class="eyebrow">Центральный банк РУз</span>
           <span class="cbu-date" id="cbuDate">--.--.----</span>
         </div>
-        <div class="cbu-rates-row">
-          <div class="cbu-item main">
-            <span class="cur">1 USD</span>
-            <span class="rate" id="cbuUsdRate">11 861.96</span>
-            <span class="diff positive" id="cbuUsdDiff">+23.04</span>
+        <div class="cbu-grid">
+          <div class="cbu-primary">
+            <span class="cur-code">1 USD</span>
+            <div class="rate-line">
+              <span class="rate-val" id="cbuUsdRate">11 861.96</span>
+              <span class="diff positive" id="cbuUsdDiff">+23.04</span>
+            </div>
           </div>
-          <div class="cbu-item mini">
-            <span class="cur">1 EUR</span>
-            <span class="rate" id="cbuEurRate">13 278.28</span>
-          </div>
-          <div class="cbu-item mini">
-            <span class="cur">1 RUB</span>
-            <span class="rate" id="cbuRubRate">147.13</span>
+          <div class="cbu-secondary">
+            <div><span class="cur-code">1 EUR</span><strong id="cbuEurRate">13 278.28</strong></div>
+            <div><span class="cur-code">1 RUB</span><strong id="cbuRubRate">147.13</strong></div>
           </div>
         </div>
       </section>
 
-      <!-- Интерактивный калькулятор -->
+      <!-- Двусторонний калькулятор -->
       <section class="card converter-card">
-        <h3>Калькулятор валют</h3>
-        <div class="converter-grid">
-          <div class="input-field">
-            <label>🇺🇸 USD (Доллары)</label>
-            <input type="number" id="inputUsd" value="100">
-          </div>
-          <div class="exchange-icon" id="btnSwapCurrency">⇄</div>
-          <div class="input-field">
-            <label>🇺🇿 UZS (Сумы)</label>
-            <input type="text" id="inputUzs" readonly>
+        <div class="section-header">
+          <h3>Конвертер</h3>
+          <div class="rate-mode-pills" role="group" aria-label="Тип курса">
+            <button type="button" class="mini-pill active" data-rate-mode="buy" aria-pressed="true">Сдать $</button>
+            <button type="button" class="mini-pill" data-rate-mode="sell" aria-pressed="false">Купить $</button>
+            <button type="button" class="mini-pill" data-rate-mode="cbu" aria-pressed="false">ЦБ РУз</button>
           </div>
         </div>
-        <p class="converter-hint" id="converterHint">По лучшему курсу покупки банков</p>
+
+        <div class="converter-stack">
+          <div class="conv-box">
+            <label for="convPrimaryInput" id="convPrimaryLabel">🇺🇸 USD (Доллары)</label>
+            <input type="number" id="convPrimaryInput" inputmode="decimal" value="100" min="0" step="any">
+          </div>
+
+          <button type="button" class="swap-btn" id="btnSwapCurrency" aria-label="Поменять валюты местами">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 16V4M7 4L3 8M7 4l4 4M17 8v12M17 20l4-4M17 20l-4-4"></path>
+            </svg>
+          </button>
+
+          <div class="conv-box conv-result-box">
+            <span class="conv-label" id="convResultLabel">🇺🇿 UZS (Сумы)</span>
+            <output id="convResultOutput" class="conv-output">0 UZS</output>
+          </div>
+        </div>
+
+        <div class="quick-amounts" id="quickAmountsRow"></div>
+        <p class="converter-hint" id="converterHint">Загрузка курса…</p>
       </section>
 
-      <!-- Курсы банков Узбекистана -->
+      <!-- Таблица банков -->
       <section class="card banks-card">
-        <div class="banks-header">
-          <h3>Курсы в банках Ташкента</h3>
-          <button class="btn-refresh" id="btnRefreshRates">🔄 Обновить</button>
+        <div class="section-header">
+          <h3 id="banksTableTitle">Банки Узбекистана</h3>
+          <button type="button" class="btn-refresh" id="btnRefreshRates">Обновить</button>
         </div>
-        <div class="table-responsive">
+
+        <input type="search" class="bank-search-input" id="bankSearchInput" placeholder="Поиск банка (Kapital, NBU, Ipak...)" aria-label="Поиск банка">
+
+        <div tabindex="0" role="region" aria-labelledby="banksTableTitle" class="table-wrapper">
           <table class="banks-table">
             <thead>
               <tr>
-                <th>Банк</th>
-                <th class="text-right">Покупка</th>
-                <th class="text-right">Продажа</th>
+                <th scope="col">Банк</th>
+                <th scope="col" class="text-right">Покупка</th>
+                <th scope="col" class="text-right">Продажа</th>
               </tr>
             </thead>
             <tbody id="banksTableBody">
-              <tr><td colspan="3" class="text-center">Загрузка котировок...</td></tr>
+              <tr><td colspan="3" class="text-center muted">Загрузка котировок…</td></tr>
             </tbody>
           </table>
         </div>
@@ -243,7 +367,36 @@
     </main>
   </div>
 
+  <!-- Нижняя панель навигации -->
+  <nav class="bottom-nav" aria-label="Разделы приложения">
+    <button type="button" class="nav-item active" data-tab="nutrition" aria-pressed="true">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 2a7 7 0 0 0-7 7c0 2.38 1.19 4.47 3 5.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26c1.81-1.27 3-3.36 3-5.74a7 7 0 0 0-7-7Z"></path>
+        <path d="M9 21h6"></path>
+      </svg>
+      <span>Нутрициолог</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="translator" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m5 8 6 6"></path>
+        <path d="m4 14 6-6 2-3"></path>
+        <path d="M2 5h12"></path>
+        <path d="M7 2h1"></path>
+        <path d="m22 22-5-10-5 10"></path>
+        <path d="M14 18h6"></path>
+      </svg>
+      <span>Переводчик</span>
+    </button>
+    <button type="button" class="nav-item" data-tab="currency" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"></circle>
+        <path d="M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1"></path>
+        <path d="M12 6v2m0 8v2"></path>
+      </svg>
+      <span>Валютчик</span>
+    </button>
+  </nav>
+
   <script src="/app.js"></script>
 </body>
 </html>
-
