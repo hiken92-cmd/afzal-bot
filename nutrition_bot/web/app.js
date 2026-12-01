@@ -649,23 +649,29 @@ function renderBanksTable() {
 
     const tdBuy = document.createElement("td");
     tdBuy.className = "text-right";
+    const buyWrap = document.createElement("div");
+    buyWrap.className = "rate-cell";
     if (b.buy === bestBuy) {
       const badge = document.createElement("span");
       badge.className = "badge-top-buy";
       badge.textContent = "ТОП";
-      tdBuy.appendChild(badge);
+      buyWrap.appendChild(badge);
     }
-    tdBuy.appendChild(document.createTextNode(b.buy.toLocaleString("ru-RU")));
+    buyWrap.appendChild(document.createTextNode(b.buy.toLocaleString("ru-RU")));
+    tdBuy.appendChild(buyWrap);
 
     const tdSell = document.createElement("td");
     tdSell.className = "text-right";
+    const sellWrap = document.createElement("div");
+    sellWrap.className = "rate-cell";
     if (b.sell === bestSell) {
       const badge = document.createElement("span");
       badge.className = "badge-top-sell";
       badge.textContent = "ТОП";
-      tdSell.appendChild(badge);
+      sellWrap.appendChild(badge);
     }
-    tdSell.appendChild(document.createTextNode(b.sell.toLocaleString("ru-RU")));
+    sellWrap.appendChild(document.createTextNode(b.sell.toLocaleString("ru-RU")));
+    tdSell.appendChild(sellWrap);
 
     tr.appendChild(tdName);
     tr.appendChild(tdBuy);
