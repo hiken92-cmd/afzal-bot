@@ -11,7 +11,6 @@ if (tg) {
     document.getElementById("userName").textContent = name;
     document.getElementById("userAvatar").textContent = name.charAt(0).toUpperCase();
   }
-  // Следуем цветовой схеме Telegram, если пользователь не зафиксировал тему вручную
   try {
     const manual = localStorage.getItem("color-scheme");
     if (!manual && (tg.colorScheme === "light" || tg.colorScheme === "dark")) {
@@ -20,7 +19,7 @@ if (tg) {
   } catch (e) {}
 }
 
-// Theme toggle (following modern-web-guidance two-state pattern)
+// Theme toggle
 const schemeMeta = document.querySelector('meta[name="color-scheme"]');
 const osDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
 
@@ -53,7 +52,7 @@ window.addEventListener("storage", (e) => {
   }
 });
 
-// Toast helper (replaces jarring alert boxes)
+// Toast helper
 let toastTimer = null;
 function showToast(msg) {
   const el = document.getElementById("toastBanner");
@@ -69,7 +68,7 @@ function authHeaders(extra = {}) {
   return h;
 }
 
-// Global App State
+// Global State
 let currentPrecision = "expert";
 let currentStyle = "general";
 let currentFoodData = null;
@@ -80,7 +79,7 @@ let currencyData = null;
 let convDirection = "usd_to_uzs";
 let convRateMode = "buy";
 
-// Main Bottom Navigation
+// Floating Dock Navigation
 document.querySelectorAll(".nav-item").forEach((btn) => {
   btn.addEventListener("click", () => {
     const tab = btn.dataset.tab;
@@ -126,10 +125,10 @@ async function loadDiary() {
 function renderDiaryStats(stats) {
   const goalCal = Math.max(1, diaryProfile.daily_calories || 2000);
   const pct = Math.min(1, (stats.calories || 0) / goalCal);
-  const circumference = 219.91;
+  const circumference = 251.33;
   document.getElementById("calRingProgress").style.strokeDashoffset = String(circumference * (1 - pct));
   document.getElementById("diaryCalVal").textContent = Math.round(stats.calories || 0).toLocaleString("ru-RU");
-  document.getElementById("diaryCalGoal").textContent = `Цель: ${Math.round(goalCal).toLocaleString("ru-RU")}`;
+  document.getElementById("diaryCalGoal").textContent = `из ${Math.round(goalCal).toLocaleString("ru-RU")}`;
 
   const protGoal = Math.max(1, diaryProfile.daily_proteins || 100);
   const fatGoal = Math.max(1, diaryProfile.daily_fats || 70);
@@ -269,6 +268,13 @@ document.getElementById("btnReanalyzePhoto").addEventListener("click", () => {
   if (currentPhotoBase64) analyzeCurrentPhoto();
 });
 
+document.getElementById("foodNoteInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && currentPhotoBase64) {
+    e.preventDefault();
+    analyzeCurrentPhoto();
+  }
+});
+
 async function analyzeCurrentPhoto() {
   if (!currentPhotoBase64) return;
   loadingSpinner.classList.remove("hidden");
@@ -287,6 +293,7 @@ async function analyzeCurrentPhoto() {
     const data = await resp.json();
     if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
     renderNutritionResult(data);
+    tg?.HapticFeedback?.notificationOccurred?.("success");
   } catch (err) {
     showToast("Ошибка анализа: " + err.message);
   } finally {
@@ -294,8 +301,9 @@ async function analyzeCurrentPhoto() {
   }
 }
 
-document.getElementById("btnAnalyzeText").addEventListener("click", async () => {
-  const text = document.getElementById("foodTextInput").value.trim();
+async function analyzeTextMeal() {
+  const input = document.getElementById("foodTextInput");
+  const text = input.value.trim();
   if (!text) return;
   const btn = document.getElementById("btnAnalyzeText");
   btn.textContent = "…";
@@ -309,11 +317,20 @@ document.getElementById("btnAnalyzeText").addEventListener("click", async () => 
     const data = await resp.json();
     if (!resp.ok || data.error) throw new Error(data.error || `HTTP ${resp.status}`);
     renderNutritionResult(data);
+    tg?.HapticFeedback?.notificationOccurred?.("success");
   } catch (err) {
     showToast("Ошибка: " + err.message);
   } finally {
-    btn.textContent = "Считать";
+    btn.textContent = "↑";
     btn.disabled = false;
+  }
+}
+
+document.getElementById("btnAnalyzeText").addEventListener("click", analyzeTextMeal);
+document.getElementById("foodTextInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    analyzeTextMeal();
   }
 });
 
@@ -341,7 +358,7 @@ function renderNutritionResult(data) {
   document.getElementById("adjustBar").classList.remove("hidden");
   document.getElementById("btnSaveMeal").classList.remove("hidden");
   document.getElementById("btnSaveMeal").disabled = false;
-  document.getElementById("btnSaveMeal").textContent = "Записать в дневник";
+  document.getElementById("btnSaveMeal").textContent = "✅ Записать в дневник";
 
   document.getElementById("resDishName").textContent = data.dish_name || "Блюдо";
   const modelLabel = data.model_used && data.model_used.includes("lite") ? "Flash-Lite" : "3.5 Flash";
@@ -358,7 +375,7 @@ function renderNutritionResult(data) {
 
   const alertEl = document.getElementById("resHiddenAlert");
   if (data.hidden_calories_alert && !data.hidden_calories_alert.toLowerCase().includes("не обнаружено")) {
-    alertEl.textContent = data.hidden_calories_alert;
+    alertEl.textContent = "⚠️ " + data.hidden_calories_alert;
     alertEl.classList.remove("hidden");
   } else {
     alertEl.classList.add("hidden");
@@ -383,6 +400,7 @@ function renderNutritionResult(data) {
   }
 
   document.getElementById("resAdviceText").textContent = data.nutritionist_advice || "Приятного аппетита!";
+  nutritionResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
 function updateNutritionNumbersUI(data) {
@@ -448,7 +466,7 @@ document.getElementById("btnSaveMeal").addEventListener("click", async () => {
     showToast("Блюдо добавлено в дневник");
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = "Записать в дневник";
+    btn.textContent = "✅ Записать в дневник";
     showToast(e.message);
   }
 });
@@ -509,7 +527,9 @@ document.getElementById("btnTranslate").addEventListener("click", async () => {
     document.getElementById("translateOutputMeta").textContent = "Перевод текста";
     document.getElementById("translateOutputText").textContent = res.translated_text || "";
     document.getElementById("ocrOriginalBox").classList.add("hidden");
-    document.getElementById("translateOutputBox").classList.remove("hidden");
+    const box = document.getElementById("translateOutputBox");
+    box.classList.remove("hidden");
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (err) {
     showToast("Ошибка перевода: " + err.message);
   } finally {
@@ -550,7 +570,9 @@ ocrPhotoInput.addEventListener("change", (e) => {
       document.getElementById("translateOutputText").textContent = res.translated_text || "";
       document.getElementById("ocrOriginalText").textContent = res.original_text || "";
       document.getElementById("ocrOriginalBox").classList.remove("hidden");
-      document.getElementById("translateOutputBox").classList.remove("hidden");
+      const box = document.getElementById("translateOutputBox");
+      box.classList.remove("hidden");
+      box.scrollIntoView({ behavior: "smooth", block: "nearest" });
       tg?.HapticFeedback?.notificationOccurred?.("success");
     } catch (err) {
       showToast("Ошибка OCR: " + err.message);
@@ -676,13 +698,13 @@ document.getElementById("btnSwapCurrency").addEventListener("click", () => {
   const inputEl = document.getElementById("convPrimaryInput");
   if (convDirection === "usd_to_uzs") {
     convDirection = "uzs_to_usd";
-    document.getElementById("convPrimaryLabel").textContent = "🇺🇿 UZS (Сумы)";
-    document.getElementById("convResultLabel").textContent = "🇺🇸 USD (Доллары)";
+    document.getElementById("convPrimaryLabel").textContent = "🇺🇿 Отдаете (UZS)";
+    document.getElementById("convResultLabel").textContent = "🇺🇸 Получаете (USD)";
     inputEl.value = "1000000";
   } else {
     convDirection = "usd_to_uzs";
-    document.getElementById("convPrimaryLabel").textContent = "🇺🇸 USD (Доллары)";
-    document.getElementById("convResultLabel").textContent = "🇺🇿 UZS (Сумы)";
+    document.getElementById("convPrimaryLabel").textContent = "🇺🇸 Отдаете (USD)";
+    document.getElementById("convResultLabel").textContent = "🇺🇿 Получаете (UZS)";
     inputEl.value = "100";
   }
   renderQuickAmounts();
@@ -712,7 +734,7 @@ function renderQuickAmounts() {
 }
 
 function getActiveRate() {
-  if (!currencyData) return { rate: 11860, desc: "курс" };
+  if (!currencyData) return { rate: 12000, desc: "курс" };
   if (convRateMode === "cbu") return { rate: currencyData.cbu.usd.rate, desc: "по курсу ЦБ РУз" };
   if (convRateMode === "sell") return { rate: currencyData.best_sell, desc: "по лучшему курсу продажи (купить $)" };
   return { rate: currencyData.best_buy, desc: "по лучшему курсу покупки (сдать $)" };
